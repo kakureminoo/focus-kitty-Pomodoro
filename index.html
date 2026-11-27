@@ -640,9 +640,12 @@ body.layout-arch .custom-time-field input{border-radius:0;background:#040804}
 .track-label{display:block;margin:8px 0 4px}
 .url-choice{display:flex;gap:5px;align-items:center;min-width:0;flex:1}
 .url-choice>.inp{flex:1;min-width:0;margin:0}
-.list-trigger{position:relative;white-space:nowrap;flex:none}
-.list-trigger select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.list-trigger:focus-within{outline:2px solid currentColor}
+.list-trigger{white-space:nowrap;flex:none}
+.track-menu{display:grid;gap:3px;padding:5px;margin:5px 0 9px;max-height:13rem;overflow:auto;background:var(--surface2);border:1px solid var(--border);border-radius:9px}
+.track-menu[hidden]{display:none}
+.track-menu .btn{width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere;font-size:.65rem;padding:8px 10px}
+.track-menu .btn:first-child{color:var(--accent)}
+.layout-arch .track-menu{border-radius:0}
 .library-picker{grid-template-columns:minmax(0,1fr) auto auto!important}
 @media(max-width:600px){.video-panel>.inp-row{flex-wrap:wrap}.video-panel .url-choice{flex-basis:100%}}
 .track-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:5px 0 8px}
@@ -1816,10 +1819,11 @@ body.layout-arch.cinema-mode::after{display:none}
   <div class="card">
     <div class="video-panel">
       <div class="inp-row">
-        <div class="url-choice"><input class="inp" type="text" id="bg-url" placeholder="YouTube URL or live stream..." data-i18n-placeholder="bgPlaceholder"/><label class="set-btn list-trigger"><span data-i18n="fromList">From list</span><select id="track-bg" aria-labelledby="track-bg-label"></select></label></div>
+        <div class="url-choice"><input class="inp" type="text" id="bg-url" placeholder="YouTube URL or live stream..." data-i18n-placeholder="bgPlaceholder"/><button type="button" class="set-btn list-trigger" id="track-bg" aria-expanded="false" aria-controls="menu-bg" data-i18n="fromList">From list</button></div>
         <button class="set-btn" onclick="applyBg()" data-i18n="load">Load</button>
         <button class="set-btn" type="button" onclick="randomBg()" data-i18n="randBg" title="Random James Scholz study-with-me stream">🎲 Random</button>
       </div>
+        <div class="track-menu" id="menu-bg" hidden></div>
 
       <div class="tl" id="video-tl">
         <div class="tl-row">
@@ -1877,10 +1881,12 @@ body.layout-arch.cinema-mode::after{display:none}
         <div class="panel-lbl" data-i18n="youtubeSound">YouTube Sound</div>
         <button class="btn" type="button" id="rain-btn" style="width:100%;font-size:.54rem" onclick="playRain()" data-i18n="rainBtn">🌧 Rain</button>
         <label class="panel-lbl track-label" id="track-focus-label" for="focus-url" data-i18n="trackFocus">Focus</label>
-        <div class="url-choice"><input class="inp" type="text" id="focus-url" placeholder="focus URL..." data-i18n-placeholder="focusUrlPlaceholder"/><label class="set-btn list-trigger"><span data-i18n="fromList">From list</span><select id="track-focus" aria-labelledby="track-focus-label"></select></label></div>
+        <div class="url-choice"><input class="inp" type="text" id="focus-url" placeholder="focus URL..." data-i18n-placeholder="focusUrlPlaceholder"/><button type="button" class="set-btn list-trigger" id="track-focus" aria-expanded="false" aria-controls="menu-focus" data-i18n="fromList">From list</button></div>
+        <div class="track-menu" id="menu-focus" hidden></div>
 
         <label class="panel-lbl track-label" id="track-break-label" for="break-url" data-i18n="trackBreak">Break</label>
-        <div class="url-choice"><input class="inp" type="text" id="break-url" placeholder="break URL (opt.)" data-i18n-placeholder="breakUrlPlaceholder"/><label class="set-btn list-trigger"><span data-i18n="fromList">From list</span><select id="track-break" aria-labelledby="track-break-label"></select></label></div>
+        <div class="url-choice"><input class="inp" type="text" id="break-url" placeholder="break URL (opt.)" data-i18n-placeholder="breakUrlPlaceholder"/><button type="button" class="set-btn list-trigger" id="track-break" aria-expanded="false" aria-controls="menu-break" data-i18n="fromList">From list</button></div>
+        <div class="track-menu" id="menu-break" hidden></div>
 
 
         <div class="sl-row" style="margin-top:4px">
@@ -2720,14 +2726,25 @@ function applyYT(){
       .filter(item=>item&&/^[\w-]{11}$/.test(item.id)&&typeof item.name==='string');
   }catch(e){}
   function render(){
-    for(const select of [library,...targets.map(target=>$('track-'+target))]){
-      const selected=select.value;
-      const placeholder=new Option(t('trackPick'),'');
-      placeholder.dataset.trackPlaceholder='';
-      select.replaceChildren(placeholder,...(select===library?[]:[new Option(t('trackRandom'),'random')]),...tracks.map(track=>new Option(track.name,track.id)));
-      select.value=tracks.some(track=>track.id===selected)?selected:'';
-      if(select!==library)select.options[1].dataset.i18n='trackRandom';
-      select.disabled=!tracks.length;
+    const selected=library.value;
+    const placeholder=new Option(t('trackPick'),'');
+    placeholder.dataset.trackPlaceholder='';
+    library.replaceChildren(placeholder,...tracks.map(track=>new Option(track.name,track.id)));
+    library.value=tracks.some(track=>track.id===selected)?selected:'';
+    library.disabled=!tracks.length;
+    for(const target of targets){
+      $('track-'+target).disabled=!tracks.length;
+      const menu=$('menu-'+target);
+      menu.replaceChildren();
+      for(const track of [{id:'random',name:t('trackRandom')},...tracks]){
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='btn';
+        button.dataset.choice=track.id;
+        button.textContent=track.name;
+        if(track.id==='random')button.dataset.i18n='trackRandom';
+        menu.append(button);
+      }
     }
     $('track-rename').disabled=$('track-delete').disabled=!library.value;
   }
@@ -2790,11 +2807,27 @@ function applyYT(){
     if(save(tracks.filter(track=>track.id!==library.value)))library.onchange();
   };
   for(const target of targets){
-    const select=$('track-'+target);
-    $(target+'-url').addEventListener('input',()=>{select.value='';});
-    select.onchange=()=>{
-      const choice=select.value;
-      select.value='';
+    const trigger=$('track-'+target), menu=$('menu-'+target);
+    function toggle(open){
+      menu.hidden=!open;
+      trigger.setAttribute('aria-expanded',String(open));
+    }
+    trigger.onclick=()=>toggle(menu.hidden);
+    document.addEventListener('click',event=>{
+      if(!trigger.contains(event.target)&&!menu.contains(event.target))toggle(false);
+    });
+    menu.onkeydown=trigger.onkeydown=event=>{
+      if(event.key==='Escape'&&!menu.hidden){
+        event.stopPropagation();
+        toggle(false);
+        trigger.focus();
+      }
+    };
+    menu.onclick=event=>{
+      const choice=event.target.closest('button')?.dataset.choice;
+      if(!choice)return;
+      toggle(false);
+      trigger.focus();
       if(choice!=='random'){use(target,choice);return;}
       const current=extractId($(target+'-url').value);
       const pool=tracks.length>1?tracks.filter(track=>track.id!==current):tracks;
