@@ -641,9 +641,16 @@ body.layout-arch .custom-time-field input{border-radius:0;background:#040804}
 .url-choice{display:flex;gap:5px;align-items:flex-start;min-width:0;flex:1}
 .url-choice>.inp{flex:1;min-width:0;margin:0}
 .track-choice{flex:none;display:grid;grid-template-columns:max-content}
-.track-menu{box-sizing:border-box;width:0;min-width:100%;margin-top:4px;display:grid;gap:3px;max-height:13rem;overflow:auto;scrollbar-width:none}
+.track-choice{font:700 .58rem 'Sora',sans-serif}
+.list-trigger::after{content:'';display:inline-block;width:.44em;height:.44em;margin-inline-start:.65em;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-.2em) rotate(45deg)}
+.list-trigger[aria-expanded=true]::after{transform:rotate(225deg)}
+.track-menu{box-sizing:border-box;width:0;min-width:100%;margin-top:2px;border:1px solid var(--border2);border-radius:8px;background:var(--surface2);max-height:13rem;overflow:auto}
 .track-menu[hidden]{display:none}
-.track-menu .set-btn{box-sizing:border-box;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.track-menu ul{list-style:none;margin:5px 4px 5px 7px;padding:0;border-inline-start:2px solid var(--border2)}
+.track-menu button{display:block;width:100%;border:0;background:transparent;color:var(--text2);font:inherit;font-weight:500;text-align:start;padding:6px 7px;overflow-wrap:anywhere;cursor:pointer}
+.track-menu button:hover,.track-menu button:focus-visible{background:var(--surface);color:var(--text);outline:1px solid var(--border2);outline-offset:-1px}
+.track-menu .track-shuffle{border-top:1px solid var(--border2);font-weight:700}
+.layout-arch .track-menu{border-radius:0}
 .video-panel>.inp-row:has(.track-menu:not([hidden])){align-items:flex-start}
 .library-picker{grid-template-columns:minmax(0,1fr) auto auto!important}
 @media(max-width:600px){.video-panel>.inp-row{flex-wrap:wrap}.video-panel .url-choice{flex-basis:100%}}
@@ -2731,16 +2738,24 @@ function applyYT(){
     for(const target of targets){
       $('track-'+target).disabled=!tracks.length;
       const menu=$('menu-'+target);
-      menu.replaceChildren();
-      for(const track of [{id:'random',name:t('trackRandom')},...tracks]){
+      const list=document.createElement('ul');
+      menu.replaceChildren(list);
+      for(const track of tracks){
         const button=document.createElement('button');
         button.type='button';
-        button.className='set-btn';
         button.dataset.choice=track.id;
         button.textContent=track.name;
-        if(track.id==='random')button.dataset.i18n='trackRandom';
-        menu.append(button);
+        const row=document.createElement('li');
+        row.append(button);
+        list.append(row);
       }
+      const shuffle=document.createElement('button');
+      shuffle.type='button';
+      shuffle.className='track-shuffle';
+      shuffle.dataset.choice='random';
+      shuffle.dataset.i18n='trackRandom';
+      shuffle.textContent=t('trackRandom');
+      menu.append(shuffle);
     }
     $('track-rename').disabled=$('track-delete').disabled=!library.value;
   }
